@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagnosa Penyakit Itik - Kalsel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .symptom-checkbox:checked + label {
+            background-color: #10B981; /* Emerald-500 */
+            color: white;
+            border-color: #059669; /* Emerald-600 */
+        }
+        .symptom-checkbox:hover + label {
+            background-color: #D1FAE5; /* Emerald-100 */
+        }
+        .result-card {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .print-only {
+            display: none;
+        }
+
+        /* Print specific styles */
+        @media print {
+            body {
+                background-color: white;
+            }
+            .no-print {
+                display: none;
+            }
+            .printable-area {
+                display: block !important;
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none;
+                border: none;
+                background-color: white;
+            }
+             #result-content {
+                padding: 0;
+             }
+             .print-only {
+                display: block;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-teal-50 to-cyan-100 min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div class="w-full max-w-4xl mx-auto bg-white rounded-2xl shadow-2xl p-6 flex flex-col min-h-[90vh]">
+        <!-- Header -->
+        <header class="flex justify-between items-center pb-4 border-b-2 border-gray-200 no-print">
+            <a href="https://ibb.co/dJfRXncY" target="_blank" class="w-1/5">
+                <img src="https://i.ibb.co/5x1PCq9H/logo-kalsel.png" alt="Logo Kalimantan Selatan" class="h-16 w-auto object-contain">
+            </a>
+            <h1 class="text-xl md:text-3xl font-bold text-center text-teal-800 flex-grow px-2">
+                Aplikasi Interaktif<br>Diagnosa Penyakit Itik
+            </h1>
+            <a href="https://ibb.co/Zp7hxcwX" target="_blank" class="w-1/5 flex justify-end">
+                <img src="https://i.ibb.co/q3VRpm4j/photo-6339339323824000237-x.jpg" alt="Logo Siti Hawa Lari" class="h-16 w-auto object-contain rounded-full">
+            </a>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-grow pt-5">
+            <!-- Symptom Selection View -->
+            <div id="symptom-view">
+                <h2 class="text-xl font-semibold text-gray-700 mb-4 text-center">Langkah 1: Pilih Gejala yang Terlihat pada Itik</h2>
+                <div id="symptom-list" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                    <!-- Gejala akan diisi oleh JavaScript -->
+                </div>
+                <div id="error-message" class="hidden text-center text-red-500 font-medium mt-4">
+                    Pilih minimal satu gejala untuk melakukan diagnosa.
+                </div>
+                <div class="text-center mt-6">
+                    <button id="diagnose-btn" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-8 rounded-lg shadow-md transition-transform transform hover:scale-105">
+                        Diagnosa Penyakit
+                    </button>
+                </div>
+            </div>
+
+            <!-- Result View -->
+            <div id="result-view" class="hidden">
+                 <h2 class="text-2xl font-bold text-gray-800 mb-4 text-center no-print">Langkah 2: Hasil Diagnosa & Tindakan</h2>
+                 <div id="result-content" class="printable-area bg-gray-50 p-6 rounded-lg border border-gray-200">
+                    <!-- Hasil akan diisi oleh JavaScript -->
+                 </div>
+                 <div class="text-center mt-6 space-x-2 sm:space-x-4 no-print">
+                     <button id="reset-btn" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-3 px-6 sm:px-8 rounded-lg shadow-md transition-transform transform hover:scale-105">
+                         Diagnosa Lagi
+                     </button>
+                     <button id="print-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 sm:px-8 rounded-lg shadow-md transition-transform transform hover:scale-105">
+                         Cetak Hasil
+                     </button>
+                 </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="text-center text-sm text-gray-500 pt-4 mt-auto border-t border-gray-200 no-print">
+            Disusun oleh: drh. Edi Santosa
+        </footer>
+    </div>
+
+    <script>
+        // --- DATABASE PENYAKIT ---
+        const diseases = [
+            {
+                id: 'AI',
+                name: 'Flu Burung (Avian Influenza)',
+                cause: 'Virus (Orthomyxovirus Tipe A)',
+                symptoms: ['s1', 's2', 's3', 's4', 's5', 's6', 's16'],
+                first_aid: [
+                    'SEGERA LAPOR ke Petugas Kesehatan Hewan/Dinas Peternakan terdekat.',
+                    'Lakukan isolasi/karantina ketat pada itik yang sakit dan sehat.',
+                    'Lakukan depopulasi terbatas (pemusnahan) pada itik yang terinfeksi sesuai arahan petugas.',
+                    'Semprot kandang dan peralatan dengan desinfektan secara rutin.',
+                    'Hentikan lalu lintas (jual/beli) itik dari dan ke lokasi peternakan.'
+                ]
+            },
+            {
+                id: 'ND',
+                name: 'Tetelo (Newcastle Disease)',
+                cause: 'Virus (Paramyxovirus)',
+                symptoms: ['s6', 's7', 's8', 's9', 's10', 's16'],
+                first_aid: [
+                    'Belum ada obatnya. Fokus pada pencegahan dengan VAKSINASI rutin.',
+                    'Isolasi itik yang menunjukkan gejala saraf.',
+                    'Berikan pakan berkualitas tinggi dan vitamin untuk meningkatkan daya tahan tubuh.',
+                    'Jaga kebersihan kandang dan sanitasi untuk mencegah infeksi sekunder.',
+                    'Segera hubungi petugas untuk penanganan lebih lanjut.'
+                ]
+            },
+            {
+                id: 'CHOLERA',
+                name: 'Kolera Itik (Duck Cholera)',
+                cause: 'Bakteri (Pasteurella multocida)',
+                symptoms: ['s1', 's2', 's11', 's12', 's13'],
+                first_aid: [
+                    'Pisahkan segera itik yang sakit dari yang sehat.',
+                    'Berikan antibiotik yang sesuai (misalnya Sulfa atau Tetrasiklin) sesuai anjuran dokter hewan.',
+                    'Tingkatkan sanitasi kandang, tempat pakan, dan tempat minum.',
+                    'Bersihkan kotoran setiap hari untuk mengurangi sumber bakteri.',
+                    'Lakukan vaksinasi Kolera pada itik yang sehat untuk pencegahan.'
+                ]
+            },
+            {
+                id: 'DVE',
+                name: 'Duck Plague (Duck Virus Enteritis)',
+                cause: 'Virus (Herpesvirus)',
+                symptoms: ['s1', 's2', 's10', 's26', 's27', 's8'],
+                first_aid: [
+                    'Tidak ada pengobatan. Pencegahan dengan VAKSINASI DVE adalah kunci.',
+                    'Isolasi total ternak yang sakit. Angka kematian bisa sangat tinggi.',
+                    'Lakukan desinfeksi kandang dan lingkungan secara ketat.',
+                    'Segera laporkan ke petugas dinas peternakan setempat.',
+                    'Hindari kontak dengan unggas air liar yang bisa menjadi pembawa virus.'
+                ]
+            },
+            {
+                id: 'DVH',
+                name: 'Hepatitis Itik (Duck Virus Hepatitis)',
+                cause: 'Virus (Picornavirus)',
+                symptoms: ['s24', 's25', 's1', 's16'],
+                first_aid: [
+                    'Sangat cepat menular dan mematikan pada itik muda. Segera pisahkan yang sakit.',
+                    'Belum ada obat. Pencegahan terbaik adalah vaksinasi pada induk atau itik muda.',
+                    'Jaga kebersihan dan sanitasi kandang secara ekstrim.',
+                    'Berikan serum hiperimun (jika tersedia) pada itik sehat di kelompok yang sama.',
+                    'Segera hubungi petugas untuk diagnosa pasti dan penanganan wabah.'
+                ]
+            },
+            {
+                id: 'SALMONELLOSIS',
+                name: 'Berak Kapur (Pullorum/Salmonellosis)',
+                cause: 'Bakteri (Salmonella pullorum)',
+                symptoms: ['s2', 's14', 's15', 's16', 's17'],
+                first_aid: [
+                    'Berikan antibiotik seperti preparat sulfa, ampisilin, atau tetrasiklin.',
+                    'Jaga kebersihan kandang, terutama litter/alas agar tetap kering.',
+                    'Pastikan itik mendapatkan kehangatan yang cukup, terutama anakan (DOD).',
+                    'Pisahkan yang sakit untuk mencegah penularan melalui kotoran.',
+                    'Pastikan sumber telur tetas (breeding farm) bebas dari Salmonella.'
+                ]
+            },
+            {
+                id: 'ASPERGILLOSIS',
+                name: 'Aspergillosis (Penyakit Jamur Pernapasan)',
+                cause: 'Jamur (Aspergillus fumigatus)',
+                symptoms: ['s2', 's9', 's18', 's19'],
+                first_aid: [
+                    'Tidak ada pengobatan yang efektif. Pencegahan adalah kunci.',
+                    'Ganti alas kandang (litter) yang basah dan berjamur dengan yang baru dan kering.',
+                    'Pastikan ventilasi kandang baik untuk mengurangi kelembaban.',
+                    'Hindari memberikan pakan yang sudah menggumpal atau berjamur.',
+                    'Semprot kandang dengan desinfektan anti-jamur (misal Copper Sulfate).'
+                ]
+            },
+            {
+                id: 'AFLATOXICOSIS',
+                name: 'Aflatoksikosis (Keracunan Pakan)',
+                cause: 'Toksin Jamur (Aflatoksin dari pakan)',
+                symptoms: ['s2', 's20', 's13', 's21', 's10'],
+                first_aid: [
+                    'SEGERA HENTIKAN pemberian pakan yang dicurigai berjamur.',
+                    'Ganti dengan pakan baru yang berkualitas baik dan tidak berbau apek.',
+                    'Berikan suplemen pemacu fungsi hati (hepatoprotektor) dan vitamin.',
+                    'Pastikan tempat penyimpanan pakan kering dan tidak lembab.',
+                    'Jika gejala parah, hubungi dokter hewan untuk penanganan suportif.'
+                ]
+            },
+             {
+                id: 'COCCIDIOSIS',
+                name: 'Koksidiosis (Berak Darah)',
+                cause: 'Protozoa (Eimeria sp.)',
+                symptoms: ['s2', 's15', 's22', 's23'],
+                first_aid: [
+                    'Berikan obat anti-koksidia (koksidiostat) seperti preparat sulfa atau toltrazuril.',
+                    'Jaga litter/alas kandang tetap kering dan bersih.',
+                    'Tingkatkan kebersihan tempat pakan dan minum.',
+                    'Pisahkan itik yang sakit untuk mencegah penyebaran oosista (bibit penyakit).',
+                    'Berikan vitamin A dan K untuk membantu pemulihan dinding usus.'
+                ]
+            },
+            {
+                id: 'BOTULISM',
+                name: 'Botulisme (Leher Terkulai)',
+                cause: 'Toksin Bakteri (Clostridium botulinum)',
+                symptoms: ['s28', 's29', 's7'],
+                first_aid: [
+                    'Cari dan singkirkan sumber toksin (bangkai, pakan busuk di air tergenang).',
+                    'Pindahkan semua itik ke tempat dengan air bersih dan pakan segar.',
+                    'Berikan air minum bersih yang dicampur elektrolit untuk membantu pemulihan.',
+                    'Untuk kasus yang parah, diperlukan antitoksin dari dokter hewan.',
+                    'Keringkan area becek atau genangan air di sekitar kandang.'
+                ]
+            },
+            {
+                id: 'HELMINTHIASIS',
+                name: 'Cacingan',
+                cause: 'Parasit Internal (Cacing)',
+                symptoms: ['s2', 's20', 's30', 's8', 's23'],
+                first_aid: [
+                    'Berikan obat cacing yang sesuai untuk unggas (misal piperazine atau levamisole).',
+                    'Lakukan program pemberian obat cacing secara rutin, terutama pada itik yang diumbar.',
+                    'Jaga kebersihan kandang dan putar area umbaran untuk memutus siklus hidup cacing.',
+                    'Tingkatkan kualitas pakan untuk mempercepat pemulihan.',
+                    'Konsultasikan dengan dokter hewan untuk jenis obat cacing dan jadwal yang tepat.'
+                ]
+            },
+            {
+                id: 'MYCOPLASMOSIS',
+                name: 'Mycoplasmosis (Sinusitis)',
+                cause: 'Bakteri (Mycoplasma sp.)',
+                symptoms: ['s9', 's4', 's19', 's31', 's20'],
+                first_aid: [
+                    'Berikan antibiotik yang efektif untuk Mycoplasma (misal Tiamulin, Tilosin, Doksisiklin).',
+                    'Pisahkan unggas yang menunjukkan gejala pembengkakan sinus.',
+                    'Kurangi kepadatan kandang dan perbaiki ventilasi.',
+                    'Hindari stres pada ternak (cuaca ekstrim, pakan buruk).',
+                    'Penyakit ini sulit diberantas tuntas, fokus pada pengendalian gejala.'
+                ]
+            }
+        ];
+
+        const symptoms = {
+            s1: 'Kematian mendadak',
+            s2: 'Lesu & nafsu makan turun',
+            s3: 'Jengger/pial bengkak kebiruan',
+            s4: 'Keluar leleran dari mata/hidung',
+            s5: 'Kepala & leher bengkak',
+            s6: 'Gangguan saraf (leher terpelintir)',
+            s7: 'Sayap terkulai/lumpuh',
+            s8: 'Diare encer (hijau/putih)',
+            s9: 'Sulit bernapas/megap-megap',
+            s10: 'Produksi telur turun drastis',
+            s11: 'Diare kuning kehijauan, bau busuk',
+            s12: 'Kelumpuhan pada sendi kaki/sayap',
+            s13: 'Kematian cepat dalam jumlah banyak',
+            s14: 'Kotoran putih seperti kapur menempel di anus',
+            s15: 'Bulu kusam & mengantuk',
+            s16: 'Itik bergerombol & kedinginan',
+            s17: 'Kematian tinggi pada anakan (DOD)',
+            s18: 'Napas cepat dan berbunyi',
+            s19: 'Mata bengkak dan berair',
+            s20: 'Pertumbuhan lambat/kerdil',
+            s21: 'Gemetar (tremor) dan kejang',
+            s22: 'Diare bercampur darah',
+            s23: 'Anemia (pucat) & dehidrasi',
+            s24: 'Kematian sangat cepat pada itik muda (< 3 minggu)',
+            s25: 'Posisi tubuh kejang (kepala tertekuk ke punggung)',
+            s26: 'Keluar darah dari lubang hidung/kloaka',
+            s27: 'Takut cahaya (berkumpul di tempat gelap)',
+            s28: 'Kelumpuhan leher (leher terkulai lemas)',
+            s29: 'Kelumpuhan total (tidak bisa berdiri)',
+            s30: 'Kurus / berat badan turun',
+            s31: 'Sinus/muka bengkak (sekitar mata)'
+        };
+
+        // --- DOM ELEMENTS ---
+        const symptomListContainer = document.getElementById('symptom-list');
+        const diagnoseBtn = document.getElementById('diagnose-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const printBtn = document.getElementById('print-btn');
+        const symptomView = document.getElementById('symptom-view');
+        const resultView = document.getElementById('result-view');
+        const resultContent = document.getElementById('result-content');
+        const errorMessage = document.getElementById('error-message');
+
+        // --- FUNCTIONS ---
+
+        function populateSymptoms() {
+            let html = '';
+            const sortedSymptoms = Object.entries(symptoms).sort(([,a],[,b]) => a.localeCompare(b));
+            
+            for (const [key, value] of sortedSymptoms) {
+                html += `
+                    <div class="relative">
+                        <input type="checkbox" id="${key}" value="${key}" class="hidden symptom-checkbox">
+                        <label for="${key}" class="block cursor-pointer text-center border-2 border-gray-300 rounded-lg p-3 text-sm font-medium transition-colors duration-200 h-full flex items-center justify-center">
+                            ${value}
+                        </label>
+                    </div>
+                `;
+            }
+            symptomListContainer.innerHTML = html;
+        }
+
+        function diagnose() {
+            const selectedSymptoms = Array.from(document.querySelectorAll('.symptom-checkbox:checked')).map(cb => cb.value);
+
+            if (selectedSymptoms.length === 0) {
+                errorMessage.classList.remove('hidden');
+                return;
+            }
+            errorMessage.classList.add('hidden');
+
+            let scores = diseases.map(disease => {
+                const matchCount = disease.symptoms.filter(s => selectedSymptoms.includes(s)).length;
+                const score = (matchCount / disease.symptoms.length) * 100;
+                const specificityBonus = (matchCount / selectedSymptoms.length) * 25;
+                const finalScore = score + specificityBonus;
+                return { ...disease, score: finalScore, matchCount };
+            });
+
+            scores.sort((a, b) => {
+                if (b.score === a.score) {
+                    return b.matchCount - a.matchCount;
+                }
+                return b.score - a.score;
+            });
+            
+            displayResult(scores, selectedSymptoms);
+        }
+        
+        function displayResult(scores, selectedSymptoms) {
+            const mainDisease = scores[0];
+            const differentialDiagnoses = scores.slice(1, 3).filter(d => d.matchCount > 0 && d.score > 20);
+
+            // Main Diagnosis HTML
+            let resultHtml = `
+                <div class="mb-4 text-center">
+                     <h3 class="text-xl font-bold text-gray-800">Hasil Diagnosa Penyakit Itik</h3>
+                     <p class="text-sm text-gray-500">Tanggal Diagnosa: ${new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}</p>
+                     <hr class="my-3 border-gray-300">
+                </div>
+                <div class="mb-4">
+                    <p class="text-sm font-medium text-gray-500">DIAGNOSA UTAMA:</p>
+                    <h3 class="text-3xl font-bold text-red-600">${mainDisease.name}</h3>
+                    <p class="text-md text-gray-600 mt-1">Disebabkan oleh: <strong>${mainDisease.cause}</strong></p>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-x-6 gap-y-4 mt-4">
+                    <div>
+                        <h4 class="font-semibold text-lg text-teal-800 border-b-2 border-teal-200 pb-1 mb-2">Gejala yang Cocok:</h4>
+                        <ul class="list-disc list-inside space-y-1 text-gray-700">
+                            ${mainDisease.symptoms
+                                .filter(s => selectedSymptoms.includes(s))
+                                .map(s => `<li>${symptoms[s]}</li>`)
+                                .join('')}
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-lg text-red-800 border-b-2 border-red-200 pb-1 mb-2">TINDAKAN PERTAMA (SEGERA LAKUKAN!):</h4>
+                        <ul class="list-decimal list-inside space-y-2 text-gray-800">
+                            ${mainDisease.first_aid.map(step => `<li>${step}</li>`).join('')}
+                        </ul>
+                    </div>
+                </div>`;
+
+            // Differential Diagnoses HTML
+            if (differentialDiagnoses.length > 0) {
+                resultHtml += `
+                <div class="mt-6">
+                    <h4 class="font-semibold text-lg text-gray-800 border-b-2 border-gray-300 pb-1 mb-2">DIAGNOSA BANDING (Kemungkinan Lain):</h4>
+                    <ul class="list-none space-y-2 text-gray-700 pt-2">
+                        ${differentialDiagnoses.map(d => `
+                            <li class="p-2 bg-gray-100 rounded-md">
+                                <strong class="text-gray-900">${d.name}</strong> - (Cocok ${d.matchCount} dari ${selectedSymptoms.length} gejala yang dipilih)
+                            </li>
+                        `).join('')}
+                    </ul>
+                </div>`;
+            }
+
+            // Important Note and Footer for Print
+            resultHtml += `
+                <div class="mt-6 bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-4 rounded-md no-print">
+                    <p class="font-bold">Penting!</p>
+                    <p>Hasil diagnosa ini adalah perkiraan awal. Untuk kepastian dan penanganan yang tepat, <strong>segera konsultasikan dengan Dokter Hewan atau Petugas Kesehatan Hewan (PPL/Medik Veteriner)</strong> di wilayah Anda.</p>
+                </div>
+                <div class="mt-12 pt-6 border-t-2 border-dashed border-gray-400 text-center print-only">
+                    <p class="text-sm text-gray-600">Disusun oleh: drh. Edi Santosa</p>
+                </div>
+            `;
+            
+            resultContent.innerHTML = resultHtml;
+            symptomView.classList.add('hidden');
+            resultView.classList.remove('hidden');
+        }
+
+        function resetDiagnosis() {
+            const checkboxes = document.querySelectorAll('.symptom-checkbox');
+            checkboxes.forEach(cb => cb.checked = false);
+            resultView.classList.add('hidden');
+            symptomView.classList.remove('hidden');
+            errorMessage.classList.add('hidden');
+        }
+
+        function printResult() {
+            window.print();
+        }
+
+        // --- EVENT LISTENERS ---
+        diagnoseBtn.addEventListener('click', diagnose);
+        resetBtn.addEventListener('click', resetDiagnosis);
+        printBtn.addEventListener('click', printResult);
+
+        // --- INITIALIZATION ---
+        populateSymptoms();
+    </script>
+</body>
+</html>
